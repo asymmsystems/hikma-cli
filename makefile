@@ -30,8 +30,7 @@ FEATURE_FILES := $(wildcard $(FEATURE_DIR)/*.zsh)
 ALL_ZSH_SCRIPTS := $(HIKMA_SCRIPT) $(FRAMEWORK_FILES) $(FEATURE_FILES) $(wildcard $(TEST_DIR)/*.zsh)
 
 # Documentation source files
-ORG_README := $(DOC_DIR)/readme.org
-GENERATED_README := readme.md
+README := readme.org
 ORG_MANPAGE := $(DOC_DIR)/manpage.org
 GENERATED_MANPAGE := $(MAN_DIR)/man1/hikma.1
 
@@ -142,23 +141,7 @@ lint:
 
 # --- Documentation Generation ---
 # Converts org-mode docs to other formats
-docs: docs-readme docs-man
-
-# Generate README.md from org-mode
-docs-readme: $(ORG_README)
-	@echo -e "$(YELLOW)Generating readme from org-mode...$(RESET)"
-	@if [ ! -f "$(ORG_README)" ]; then \
-		echo -e "$(RED)Error: $(ORG_README) not found!$(RESET)"; \
-		exit 1; \
-	fi
-
-	@if command -v $(PANDOC) >/dev/null 2>&1; then \
-		$(PANDOC) -f org -t gfm -o $(GENERATED_README) $(ORG_README); \
-		echo -e "$(GREEN)$(GENERATED_README) generated with Pandoc.$(RESET)"; \
-	else \
-		echo -e "$(RED)Pandoc not found for org-mode conversion.$(RESET)"; \
-		exit 1; \
-	fi
+docs: docs-man
 
 # Generate man page from org-mode
 docs-man: $(ORG_MANPAGE)
@@ -233,7 +216,7 @@ package: docs
 	@cp -r $(BIN_DIR) $(FRAMEWORK_DIR) $(FEATURE_DIR) $(TEMPLATES_DIR) $(DOC_DIR) $(SUPPORT_DIR) $(PACKAGE_DIR)/
 
 	@# Copy documentation files
-	@cp $(GENERATED_README) $(VERSION_FILE) $(PACKAGE_DIR)/ 2>/dev/null || true
+	@cp $(README) $(VERSION_FILE) $(PACKAGE_DIR)/ 2>/dev/null || true
 	@# Include man pages if generated
 	@if [ -d "$(MAN_DIR)" ]; then cp -r $(MAN_DIR) $(PACKAGE_DIR)/; fi
 
@@ -285,7 +268,6 @@ uninstall:
 clean:
 	@echo -e "$(YELLOW)Cleaning project...$(RESET)"
 	@rm -rf dist $(PACKAGE_DIR)
-	@rm -f $(GENERATED_README)
 	@rm -rf $(MAN_DIR)
 	@echo -e "$(GREEN)Clean complete.$(RESET)"
 

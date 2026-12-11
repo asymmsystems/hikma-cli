@@ -236,13 +236,12 @@ exec \"\${hikma_root}/bin/hikma.zsh\" \"\$@\"
 echo "$WRAPPER_CONTENT" | $SUDO_CMD tee "${WRAPPER_SCRIPT_PATH}" > /dev/null
 $SUDO_CMD chmod +x "${WRAPPER_SCRIPT_PATH}"
 
-# 4. Install documentation (README.md, source .org docs)
+# 4. Install documentation (readme.org, source .org docs)
 echo "Installing documentation to ${TARGET_SHARE_DOC_DIR}..."
-# Check for README.md (uppercase is more common)
-if [[ -f "${SRC_PROJECT_ROOT}/readme.md" ]]; then
-    $SUDO_CMD cp "${SRC_PROJECT_ROOT}/readme.md" "${TARGET_SHARE_DOC_DIR}/"
+if [[ -f "${SRC_PROJECT_ROOT}/readme.org" ]]; then
+    $SUDO_CMD cp "${SRC_PROJECT_ROOT}/readme.org" "${TARGET_SHARE_DOC_DIR}/"
 else
-    echo "${YELLOW}Warning: README.md or readme.md not found in project root. Skipping.${RESET}"
+    echo "${YELLOW}Warning: readme.org not found in project root. Skipping.${RESET}"
 fi
 
 if [[ -d "${SRC_DOC_DIR}" ]] && [[ -n "$(ls -A "${SRC_DOC_DIR}")" ]]; then
