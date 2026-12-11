@@ -1,4 +1,9 @@
 #!/bin/zsh
+#
+# Copyright (c) 2025 Asymm (Pvt) Ltd ([asymm} systems)
+# SPDX-License-Identifier: MIT
+#
+# @author Fahim Farook <fahim@asymm.systems>
 
 # Variable resolver functions (configured in config) does not accept any arguments
 
@@ -86,7 +91,7 @@ get_date() {
 
 # Get the default template dir
 get_default_template_dir() {
-    echo "${hikma_script_root}/template"
+    echo "${hikma_root}/template"
 }
 
 
@@ -111,13 +116,13 @@ substitute_variables() {
             # If function name is empty
             [[ -z "$func_name" ]] && {
                 log_message "No function defined for variable $var_name" "error"
-                return ${hikma_code_illegal_state}
+                return ${hikma_code__illegal_state}
             }
             
             # If function doesn't exist
             (( ! $+functions[$func_name] )) && {
                 log_message "Function $func_name for variable $var_name not found" "error"
-                return ${hikma_code_illegal_state}
+                return ${hikma_code__illegal_state}
             }
             
             # Function exists and variable is used - calculate and store value

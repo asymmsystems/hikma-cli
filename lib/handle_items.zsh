@@ -1,4 +1,9 @@
 #!/bin/zsh
+#
+# Copyright (c) 2025 Asymm (Pvt) Ltd ([asymm} systems)
+# SPDX-License-Identifier: MIT
+#
+# @author Fahim Farook <fahim@asymm.systems>
 
 declare -gA configs
 read_props_to_array "${hikma_workspace}/.hikma_config" configs
@@ -11,7 +16,7 @@ validate_item_type() {
 
     if ! is_in_array "${item_type}" "${(@)item_types}"; then
         log_message "Invalid item_type '${item_type}'. See hikma.item_types for valid item_types." "error"
-        return ${hikma_code_wrong_input}
+        return ${hikma_code__wrong_input}
     fi
 }
 
@@ -28,7 +33,7 @@ get_item_location() {
     
     if [[ -z "$location_template" ]]; then
         log_message "Location not defined for $item_type (${location_key})" "error"
-        return ${hikma_code_illegal_state}
+        return ${hikma_code__illegal_state}
     fi
     
     # Process the location template, replacing variables
@@ -133,7 +138,7 @@ handle_item_content() {
     
     if [[ ! -f "${location}" ]]; then
         log_message "Template ${location} does not exist." "error"
-        return ${hikma_code_illegal_state}
+        return ${hikma_code__illegal_state}
     fi
 
     if [[ ! -s "${location}" ]]; then
@@ -163,7 +168,7 @@ handle_item_create() {
     local path="$(handle_item_path "$item_type")"
     if [[ $? -ne 0 ]]; then
         # Error already logged
-        return ${hikma_code_illegal_state}
+        return ${hikma_code__illegal_state}
     fi
     
     # Get template content with variables
@@ -171,7 +176,7 @@ handle_item_create() {
     
     if [[ $? -ne 0 ]]; then
         # Error already logged
-        return ${hikma_code_illegal_state}
+        return ${hikma_code__illegal_state}
     fi
     
     # Create parent directory if needed

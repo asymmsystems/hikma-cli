@@ -1,42 +1,29 @@
 #!/bin/zsh
+#
+# Copyright (c) 2025 Asymm (Pvt) Ltd ([asymm} systems)
+# SPDX-License-Identifier: MIT
+#
+# @author Fahim Farook <fahim@asymm.systems>
 
-declare -g config_file_name=".hikma_config"
-declare -g config_template_file="$(get_script_dir)/templates/hikma_root/${config_file_name}"
-[[ -z "${hikma_workspace+x}" ]] && declare -gx hikma_workspace="$(pwd)"
-
-validate_initialized() {
+_validate_initialized() {
     local workspace=$1
 
     # Check if we are already in a HIKMA repository
-    if [[ -f "${workspace}/${config_file_name}" ]]; then
+    if [[ -d "${workspace}/.hikma" ]]; then
         log_message "Hikma repository is already initialized in this directory." "warn"
-        return ${hikma_code_illegal_state}
+        return ${hikma_code__illegal_state}
     fi
 
     return 0
 }
 
-create_dirs() {
+_create_dirs() {
     local workspace=$1
 
-    declare -A configs
-    read_props_to_array "${config_template_file}" configs
+    local template="$(required_template "workspace" "cli")"   
+    cp -r "${template}/." "${workspace}"
 
-    local root_template="$(get_script_dir)/template/hikma_root"
-    if [[ ! -d "$root_template" ]]; then
-        log_message "Missing root template at ${root_template}" "error"
-        return ${hikma_code_illegal_state}
-    fi
-    
-    cp -r "${root_template}/." "${workspace}"
-
-    local categories="${configs[hikma.categories]}"
-    if [[ ! -n "${categories}" ]]; then
-        log_message "Missing categories in hikma.categories." "error"
-        return ${hikma_code_illegal_state}
-    fi
-
-    # Create the basic category directories
+    local categories="$(required_config "hikma.categories")"
     categories=(${(s:,:)"${categories}"})
 
     # Create directories for each category
@@ -50,11 +37,8 @@ create_dirs() {
     done
 }
 
-init_git() {
+_init_git() {
     local workspace=$1
-
-    declare -A configs
-    read_props_to_array "${config_template_file}" configs
 
     (
         cd "${workspace}"
@@ -63,12 +47,12 @@ init_git() {
         fi
 
         git add .
-        git commit -m "${configs[hikma.commit_msg.root_init]}"
+        git commit -m "$(optional_config "hikma.commit_msg.workspace_init")"
     )
 }
 
 
-set_hikma_root_env() {
+_set_hikma_workspace_env() {
     local workspace=$1
     
     local user_config_files=(
@@ -97,14 +81,47 @@ set_hikma_root_env() {
     return 0
 }
 
+# Check if the system has a valid Hikma workspace
+# 
+# Returns:
+# - 0 if a valid workspace exists
+# - 1 otherwise
+# 
+# Usage:
+# hikma::workspace::exists || hadle_error
+# hikma::workspace::exists && use_workspace
+hikma::workspace::exists() {
+    hikma::check::var "hikma_dir__workspace" &&
+    hikma::check::file_exists "${hikma_dir__workspace}/${hikma_dir__config}"
+}
+
+# Check if teh given file/ directory is within workspace
+#
+# Parameters:
+# - ${1}: path - Path to file/ directory to check
+# 
+# Returns:
+# - 0 if current file/ directory is within workspace
+# - 1 if outside workspace
+# 
+# Usage:
+# hikma::check::in_workspace && return $?
+# hikma::check::in_workspace || do_in_workspace
+hikma::workspace::in_workspace() {
+    hikma::workspace::exists || return $?
+
+    local path="${1}"
+    [[ $path == ${hikma_dir__workspace}* ]]
+}
+
+
 # Initialize the hikma_workspace directory structure at the current directory
 # This function sets up the core directory structure and .hikma_config file
-handle_init() {
-    [[ -z "${hikma_workspace+x}" ]] && hikma_workspace=$(pwd)
-
-    validate_initialized "${hikma_workspace}" || return $?
-    create_dirs "${hikma_workspace}" || return $?
-    init_git "${hikma_workspace}" || return $?
-    set_hikma_root_env "${hikma_workspace}" || return $?
+handle_workspace_init() {
+    [[ -z "${hikma_workspace+x}" ]] && declare -gx hikma_workspace="$(pwd)"
+    _validate_initialized "${hikma_workspace}"
+    _create_dirs "${hikma_workspace}"
+    _init_git "${hikma_workspace}"
+    _set_hikma_workspace_env "${hikma_workspace}"
 }
 

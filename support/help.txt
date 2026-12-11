@@ -1,0 +1,29 @@
+
+$(GREEN)$(hikma_id__project) version $(VERSION)$(RESET)
+
+$(YELLOW)Usage: make [target]$(RESET)
+
+$(YELLOW)Main targets:$(RESET)
+  all              Run check-deps, lint, docs, test, and package (default)
+  install          Install $(hikma_id__project) to system (PREFIX=$(PREFIX))
+  uninstall        Remove $(hikma_id__project) from system
+  package          Create distribution package ($(PACKAGE_TGZ))
+  clean            Remove generated files
+
+$(YELLOW)Development targets:$(RESET)
+  check-deps       Check for required dependencies
+  lint             Check code quality with shellcheck
+  docs             Generate documentation from org-mode sources
+  test             Run all tests
+  test-unit        Run unit tests only
+  test-integration Run integration tests only
+  bump-version     Increase version number and create git tag
+
+$(YELLOW)Installation options:$(RESET)
+  make install PREFIX=/custom/path  # Install to custom location
+  make install PREFIX=$$HOME/.local # Install to user's home
+
+
+# Copyright (c) 2025 Asymm (Pvt) Ltd ([asymm} systems)
+# SPDX-License-Identifier: MIT
+# @author Fahim Farook <fahim@asymm.systems>

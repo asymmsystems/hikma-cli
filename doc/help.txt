@@ -1,4 +1,3 @@
-
 -----------------------------------------------------------------------------------
 Hikma (Wisdom in Arabic) - A system for organzing knowledge and digital information
 -----------------------------------------------------------------------------------
@@ -8,7 +7,7 @@ Usage: hikma <command> <category> <name> [options]
 Commands:
   create <category> <name>         Create a new item in the specified category
   delete <category> <name>         Delete an item from the specified category
-  archive <category> <name>         Backup an item in the specified category
+  archive <category> <name>        Backup an item in the specified category
   mv <src_category> <name> <dest_category>  Move an item between categories
   
   submodule create [<name>] <repo_url>      Create a submodule in the current directory
@@ -37,3 +36,8 @@ Examples:
   hikma mv projects old-project archive Move a project to archive
   hikma submodule create https://github.com/user/repo.git   Create a submodule
   hikma workspace create my-workspace   Create a new workspace
+
+
+# Copyright (c) 2025 Asymm (Pvt) Ltd ([asymm} systems)
+# SPDX-License-Identifier: MIT
+# @author Fahim Farook <fahim@asymm.systems>

@@ -1,3 +1,8 @@
+# Copyright (c) 2025 Asymm (Pvt) Ltd ([asymm} systems)
+# SPDX-License-Identifier: MIT
+#
+# @author Fahim Farook <fahim@asymm.systems>
+
 # Command template file
 # Format: regex_pattern:handler_function
 # Variables are the capture groups that will be passed to the handler in the order they are captured by the regex
@@ -6,7 +11,7 @@
 ^(help|-h|--help)$:handle_help
 
 # Initialize Hikma in the current directory
-^init:handle_init
+^workspace init:handle_workspace_init
 
 # Basic operations on categories
 ^concern create ([^ ]+) ([^ ]+):handle_concern_create
@@ -14,11 +19,14 @@
 ^concern archive ([^ ]+) ([^ ]+):handle_concern_archive
 ^concern mv ([^ ]+) ([^ ]+) ([^ ]+):handle_concern_mv
 
-# Submodule operations inside a category:name
-^submodule create ([^ ]+):handle_submodule_create
-^submodule delete ([^ ]+):handle_submodule_delete
-
 # Item management commands
 ^item path ([^ ]+)$:handle_item_path
 ^item content ([^ ]+) (.*)$:handle_item_content
 ^item create ([^ ]+) (.*)$:handle_item_create
+
+# Submodule operations inside a category:name
+^item submodule create ([^ ]+):handle_submodule_create
+^item submodule delete ([^ ]+):handle_submodule_delete
+// Instead
+// item create --submodule 
+// item delete --submodule 

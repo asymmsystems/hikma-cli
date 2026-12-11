@@ -1,14 +1,32 @@
 #!/bin/zsh
+#
+# Copyright (c) 2025 Asymm (Pvt) Ltd ([asymm} systems)
+# SPDX-License-Identifier: MIT
+#
+# @author Fahim Farook <fahim@asymm.systems>
 
 # Absolute directory path of the script root directory
-declare -gx hikma_script_root="$(cd "$(dirname "${BASH_SOURCE[0]:-${(%):-%x}}")/.." && pwd)"
+declare -gx hikma_root="$(cd "$(dirname "${BASH_SOURCE[0]:-${(%):-%x}}")/.." && pwd)"
 
 declare -Agx command_template
 
-# Get the root script directory.
-get_script_dir() 
-{
-    echo "$(cd "$(dirname "${BASH_SOURCE[0]:-${(%):-%x}}")/.." && pwd)"
+# Absolute directory path of the script root directory
+# Prefer hikma_root from environment if set (by installer wrapper),
+# otherwise calculate it (for development).
+get_script_dir() {
+
+    if [[ -n "$hikma_root" ]] && [[ -d "$hikma_root" ]]; then
+        # Use the hikma_root from the environment if it's set and is a directory.
+        # Ensure it's an absolute path (cd and pwd).
+        declare -gx hikma_root="$(cd "$hikma_root" && pwd)"
+    else
+        # Fallback for development: calculate based on script's own location.
+        declare -gx hikma_root="$(cd "$(dirname "${BASH_SOURCE[0]:-${(%):-%x}}")/.." && pwd)"
+    fi
+
+    if [[ "${hikma_debug}" == "1" ]]; then
+        echo "hikma.zsh: Effective hikma_root is: ${hikma_root}"
+    fi
 }
 
 # Check if a value is in an array
@@ -76,7 +94,7 @@ read_props_to_array() {
 
 #     if [[ ! -n "${hikma_workspace}" ]]; then
 #         log_message "hikma_workspace not defined" "error"
-#         return ${hikma_code_fatal}
+#         return ${hikma_code__fatal}
 #     fi
 
 #     read_props_to_array "${hikma_workspace}/${config_file_name}" configs
@@ -97,7 +115,7 @@ _get_config() {
     local key="$1"
     if [[ -z "$key" ]]; then
         log_message "Config key is required." "error"
-        return "${hikma_code_wrong_input}"
+        return "${hikma_code__wrong_input}"
     fi
 
     load_config
@@ -110,7 +128,7 @@ required_config() {
     local value="$(_get_config "$1")"
     if [[ -z "$value" ]]; then
         log_message "Value not configured for key $1" "error"
-        return "${hikma_code_fatal}"
+        return "${hikma_code__fatal}"
     fi
 
     echo "$value"

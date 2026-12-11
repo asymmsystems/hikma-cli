@@ -1,4 +1,9 @@
 #!/bin/zsh
+#
+# Copyright (c) 2025 Asymm (Pvt) Ltd ([asymm} systems)
+# SPDX-License-Identifier: MIT
+#
+# @author Fahim Farook <fahim@asymm.systems>
 
 declare -gA configs
 read_props_to_array "${hikma_workspace}/.hikma_config" configs
@@ -11,7 +16,7 @@ validate_category() {
 
     if ! is_in_array "$category" "${(@)categories}"; then
         log_message "Invalid category '$category'. See hikma.categories for valid categories." "error"
-        return ${hikma_code_wrong_input}
+        return ${hikma_code__wrong_input}
     fi
 }
 
@@ -21,7 +26,7 @@ validate_concern_name() {
     local concern="$1"
     if [[ -z "$concern" ]]; then
         log_message "Concern name cannot be empty." "error"
-        return ${hikma_code_wrong_input}
+        return ${hikma_code__wrong_input}
     fi
 }
 
@@ -46,11 +51,11 @@ init_concern() {
     local concern="$2"
     local concern_path="$3"
     local current_date=$(date +"%Y-%m-%d %H:%M:%S")
-    local template_path="${hikma_script_root}/template/${category}"
+    local template_path="${hikma_root}/template/${category}"
 
     if [[ ! -d "${template_path}" ]]; then
         log_message "Template ${template_path} does not exist." "error"
-        return ${hikma_code_illegal_state}
+        return ${hikma_code__illegal_state}
     fi
 
     cp -r "$template_path"/* "$concern_path/"
@@ -77,19 +82,22 @@ handle_concern_create() {
 
     if [[ "$category" == "${configs[hikma.categories.archives]:-archive}" ]]; then
         log_message "Cannot create concerns in archive category directly. Use move instead." "error"
-        return ${hikma_code_wrong_usage}
+        return ${hikma_code__wrong_usage}
     fi
 
     validate_concern_name "$concern"
     
     if is_concern_exists "$category" "$concern"; then
         log_message "Concern '$concern' already exists in category '$category'." "error"
-        return ${hikma_code_illegal_state}
+        return ${hikma_code__illegal_state}
     fi
     
     # Create the item directory
     local concern_path="${hikma_workspace}/${category}/${concern}"
     mkdir -p "$concern_path"
+
+    # Set trap to rollback on error
+    trap "rm -rf "$concern_path"; log_message "Rolled back failed creation of $concern" "warn"" ERR
 
     # Initialize with default structure
     init_concern "$category" "$concern" "$concern_path"
@@ -97,6 +105,9 @@ handle_concern_create() {
     # $hikma_workspace is already a git repo.
     # Using subshells (...) for operations that need a different directory
     (cd "$concern_path" && git add . && git commit -m "Bismiallah, created $concern in $category")
+
+    # Clear trap if everything succeeded
+    trap - ERR
     
     log_message "Successfully created '$concern' in category '$category'." "INFO"
     return 0
@@ -114,7 +125,7 @@ handle_concern_delete() {
     
     if ! is_concern_exists "$category" "$concern"; then
         log_message "Concern '$concern' does not exist in category '$category'." "error"
-        return ${hikma_code_illegal_state}
+        return ${hikma_code__illegal_state}
     fi
 
     # Ask for confirmation
@@ -123,7 +134,7 @@ handle_concern_delete() {
     
     if [[ "$confirm" != "y" && "$confirm" != "Y" ]]; then
         log_message "Operation cancelled." "error"
-        return ${hikma_code_fatal}
+        return ${hikma_code__fatal}
     fi
     
     local concern_path="${hikma_workspace}/${category}/${concern}"
@@ -155,12 +166,12 @@ handle_concern_mv() {
     
     if ! is_concern_exists "$src_category" "$concern"; then
         log_message "Concern '$concern' does not exist in source category '$category'." "error"
-        return ${hikma_code_illegal_state}
+        return ${hikma_code__illegal_state}
     fi
 
     if is_concern_exists "$dest_category" "$concern"; then
         log_message "Concern '$concern' already exists in destination category '$category'." "error"
-        return ${hikma_code_illegal_state}
+        return ${hikma_code__illegal_state}
     fi
     
     # Create destination directory if it doesn't exist
