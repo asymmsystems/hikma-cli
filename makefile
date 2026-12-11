@@ -1,35 +1,33 @@
-# Makefile for hikma-cli
+# -*- mode: org -*-
+#
+# Copyright (c) 2025 Asymm (Pvt) Ltd ([asymm} systems)
+# SPDX-License-Identifier: MIT
+#
+# @author Fahim Farook <fahim@asymm.systems>
 
 # --- Core Configuration Variables ---
 
 # Project metadata
-PROJECT_NAME := hikma-cli
+hikma_id__project := hikma-cli
 VERSION_FILE := version
 VERSION := $(shell cat $(VERSION_FILE) 2>/dev/null || echo "0.1.0")
 
-# Installation directories
-PREFIX ?= /usr/local                             # Base installation directory (can be overridden)
-BINDIR ?= $(PREFIX)/bin                          # Executable location
-LIBDIR ?= $(PREFIX)/lib/$(PROJECT_NAME)          # Library scripts
-DATADIR ?= $(PREFIX)/share/$(PROJECT_NAME)       # Data files
-DOCDIR ?= $(PREFIX)/share/doc/$(PROJECT_NAME)    # Documentation
-MANDIR ?= $(PREFIX)/share/man                    # Man pages
-COMPLETIONSDIR ?= $(PREFIX)/share/zsh/site-functions  # ZSH completions
-
 # Project directory structure
 BIN_DIR := bin
-LIB_DIR := lib
+FRAMEWORK_DIR := framework
+FEATURE_DIR := feature
 DOC_DIR := doc
 TEMPLATES_DIR := template
 COMPLETION_DIR := completion
-SCRIPTS_DIR := script
+SUPPORT_DIR := support
 TEST_DIR := test
 MAN_DIR := man
 
 # Source files for processing
 HIKMA_SCRIPT := $(BIN_DIR)/hikma.zsh
-LIB_FILES := $(wildcard $(LIB_DIR)/*.zsh)
-ALL_ZSH_SCRIPTS := $(HIKMA_SCRIPT) $(LIB_FILES) $(wildcard $(TEST_DIR)/*.zsh)
+FRAMEWORK_FILES := $(wildcard $(FRAMEWORK_DIR)/*.zsh)
+FEATURE_FILES := $(wildcard $(FEATURE_DIR)/*.zsh)
+ALL_ZSH_SCRIPTS := $(HIKMA_SCRIPT) $(FRAMEWORK_FILES) $(FEATURE_FILES) $(wildcard $(TEST_DIR)/*.zsh)
 
 # Documentation source files
 ORG_README := $(DOC_DIR)/readme.org
@@ -38,14 +36,14 @@ ORG_MANPAGE := $(DOC_DIR)/manpage.org
 GENERATED_MANPAGE := $(MAN_DIR)/man1/hikma.1
 
 # Supporting scripts
-COLORS_SCRIPT := $(SCRIPTS_DIR)/colors.zsh
-INSTALL_SCRIPT := $(SCRIPTS_DIR)/install.zsh
-UNINSTALL_SCRIPT := $(SCRIPTS_DIR)/uninstall.zsh
-CHECK_DEPS_SCRIPT := $(SCRIPTS_DIR)/check_deps.zsh
-HELP_FILE := $(SCRIPTS_DIR)/help.txt
+COLORS_SCRIPT := $(SUPPORT_DIR)/colors.zsh
+INSTALL_SCRIPT := $(SUPPORT_DIR)/install.zsh
+UNINSTALL_SCRIPT := $(SUPPORT_DIR)/uninstall.zsh
+CHECK_DEPS_SCRIPT := $(SUPPORT_DIR)/check_deps.zsh
+HELP_FILE := $(SUPPORT_DIR)/help.txt
 
 # Packaging variables
-PACKAGE_DIR := dist/$(PROJECT_NAME)-$(VERSION)
+PACKAGE_DIR := dist/$(hikma_id__project)-$(VERSION)
 PACKAGE_TGZ := $(PACKAGE_DIR).tar.gz
 
 # Tools and commands
@@ -79,7 +77,7 @@ RESET := $(shell tput sgr0)
         uninstall \
         clean \
         install-bin \
-        install-lib \
+        install-feature \
         install-data \
         install-docs \
         install-man \
@@ -98,7 +96,7 @@ all: check-deps lint docs test package
 # --- Help Target ---
 # Displays available targets and their descriptions
 help:
-	@sed -e 's|$$(PROJECT_NAME)|$(PROJECT_NAME)|g' \
+	@sed -e 's|$$(hikma_id__project)|$(hikma_id__project)|g' \
 	     -e 's|$$(VERSION)|$(VERSION)|g' \
 	     -e 's|$$(PREFIX)|$(PREFIX)|g' \
 	     -e 's|$$(PACKAGE_TGZ)|$(PACKAGE_TGZ)|g' \
@@ -232,7 +230,7 @@ package: docs
 	@$(MKDIR) $(PACKAGE_DIR)
 
 	@# Copy project files
-	@cp -r $(BIN_DIR) $(LIB_DIR) $(TEMPLATES_DIR) $(DOC_DIR) $(SCRIPTS_DIR) $(PACKAGE_DIR)/
+	@cp -r $(BIN_DIR) $(FRAMEWORK_DIR) $(FEATURE_DIR) $(TEMPLATES_DIR) $(DOC_DIR) $(SUPPORT_DIR) $(PACKAGE_DIR)/
 
 	@# Copy documentation files
 	@cp $(GENERATED_README) $(VERSION_FILE) $(PACKAGE_DIR)/ 2>/dev/null || true
@@ -251,7 +249,7 @@ package: docs
 # --- Installation ---
 # Delegates to install.sh script
 install: docs check-deps
-	@echo -e "$(YELLOW)Installing $(PROJECT_NAME)...$(RESET)"
+	@echo -e "$(YELLOW)Installing $(hikma_id__project)...$(RESET)"
 
 	@if [ ! -f "$(INSTALL_SCRIPT)" ]; then \
 		echo "$(RED)Install script $(INSTALL_SCRIPT) not found."; \
@@ -268,7 +266,7 @@ install: docs check-deps
 # --- Uninstallation ---
 # Removes installed files
 uninstall:
-	@echo -e "$(YELLOW)Uninstalling $(PROJECT_NAME)...$(RESET)"
+	@echo -e "$(YELLOW)Uninstalling $(hikma_id__project)...$(RESET)"
 
 	@if [ ! -f "$(UNINSTALL_SCRIPT)" ]; then \
 		echo "$(RED)Uninstall script $(UNINSTALL_SCRIPT) not found."; \

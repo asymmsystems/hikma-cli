@@ -1,3 +1,10 @@
+# -*- mode: org -*-
+#
+# Copyright (c) 2025 Asymm (Pvt) Ltd ([asymm} systems)
+# SPDX-License-Identifier: MIT
+#
+# @author Fahim Farook <fahim@asymm.systems>
+
 * Hikma CLI Design Principles
 
 The Hikma CLI is built on following design principles that make it flexible for integrating with editor environments.

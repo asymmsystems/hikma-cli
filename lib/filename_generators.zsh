@@ -1,4 +1,9 @@
 #!/bin/zsh
+#
+# Copyright (c) 2025 Asymm (Pvt) Ltd ([asymm} systems)
+# SPDX-License-Identifier: MIT
+#
+# @author Fahim Farook <fahim@asymm.systems>
 
 # Filename genrator functions (configured in config) accept single or no argument
 
@@ -13,7 +18,7 @@ _slug() {
     local subject=$1
 
     if [[ -z "$1" ]]; then
-        return ${hikma_code_wrong_input}
+        return ${hikma_code__wrong_input}
     fi
 
     local slug=$(echo "$subject" | tr '[:upper:]' '[:lower:]' | 

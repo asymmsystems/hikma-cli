@@ -1,110 +1,110 @@
 #!/bin/zsh
+#
+# Copyright (c) 2025 Asymm (Pvt) Ltd ([asymm} systems)
+# SPDX-License-Identifier: MIT
+#
+# @author Fahim Farook <fahim@asymm.systems>
+
+# The Hikma main script.
+# Loads the framework and features and delegates user commands
+# to respective mapped functions in command_template.
 
 # Absolute directory path of the script root directory
-# Prefer HIKMA_SCRIPT_ROOT from environment if set (by installer wrapper),
-# otherwise calculate it (for development).
-if [ -n "$HIKMA_SCRIPT_ROOT" ] && [ -d "$HIKMA_SCRIPT_ROOT" ]; then
-    # Use the HIKMA_SCRIPT_ROOT from the environment if it's set and is a directory.
-    # Ensure it's an absolute path (cd and pwd).
-    declare -gx hikma_script_root="$(cd "$HIKMA_SCRIPT_ROOT" && pwd)"
-else
+hikma::bin::_get_hikma_root() {
+    # Prefer hikma_root from environment if set (by installer wrapper)
+    if [[ -n "$hikma_root" ]] && [[ -d "$hikma_root" ]]; then
+        echo "$(cd "$hikma_root" && pwd)"
+        return 0
+    fi
+    
     # Fallback for development: calculate based on script's own location.
-    declare -gx hikma_script_root="$(cd "$(dirname "${BASH_SOURCE[0]:-${(%):-%x}}")/.." && pwd)"
-fi
+    echo "$(cd "$(dirname "${BASH_SOURCE[0]:-${(%):-%x}}")/.." && pwd)"
+    return 0
+}
 
-echo "hikma.zsh: Effective hikma_script_root is: ${hikma_script_root}" >&2
-
-declare -Agx command_template
-
-# Load modules with dependency management
-load_modules() {
-    local lib_dir="${hikma_script_root}/libs"
+# Load modules from given directory
+hikma::bin::_load_modules_from_dir() {
+    # assert [[ -n $1 ]]
+    local module_dir="$(hikma::bin::_get_hikma_root)/$1"
     
-    # Define ordered dependencies
-    local -a ordered_deps=(
-        "${lib_dir}/error.zsh"
-        "${lib_dir}/commons.zsh"
-    )
-
-    # Lookup associative array
-    local -A dependent_modules=()
+    setopt local_options null_glob
+    if ! ls "${module_dir}"/*.zsh &>/dev/null; then
+        echo "No .zsh modules found in: ${module_dir}"
+        return 1
+    fi
     
-    # First, load all dependent modules in order
-    for module in "${ordered_deps[@]}"; do
-        if [[ -f "$module" ]]; then
-            source "$module"
-            if [[ $? -ne 0 ]]; then
-                log_message "Failed to load module: $module" "error"
-                return ${hikma_code_fatal}
-            fi
-            dependent_modules[$module]=$module
-            log_message "Loaded dependent module: $module" "INFO"
-        else
-            log_message "Dependent module not found: $module" "error"
-            return ${hikma_code_fatal}
+    for module in "${module_dir}"/*.zsh; do
+        if [[ ! -r "${module}" ]]; then
+            echo "No read permission for module: ${module}"
+            return 1
+        fi
+
+        source "${module}"
+
+        if [[ $? -ne 0 ]]; then
+            echo "Failed to load module: ${module}."
+            return 1
+        fi
+
+        if [[ "${hikma_debug}" == "1" ]]; then
+            echo "Loaded module: ${module}."
         fi
     done
-    
-    # Then load all remaining modules with O(1) lookup
-    for module in "${lib_dir}"/*.zsh; do
-        # Skip if already loaded (O(1) lookup)
-        if [[ -z "${dependent_modules[$module]}" ]]; then
-            source "$module"
-            if [[ $? -ne 0 ]]; then
-                log_message "Failed to load module: $module" "error"
-                return ${hikma_code_fatal}
-            fi
-            log_message "Loaded module: $module" "INFO"
-        fi
-    done
+
+    return 0
 }
 
 # Load command templates from file
-load_command_templates() {
-    if (( ${#command_template[@]} <= 0 )); then
-        log_message "Comman template already populated" "warn"
+hikma::bin::_load_command_templates() {
+    local command_template="$1"
+    # assert [[ -n command_template ]]
+
+    local template_file="$(hikma::bin::_get_hikma_root)/bin/command_template.txt"
+    if [[ ! -f "${template_file}" ]]; then
+        echo "Command templates file not found: $template_file."
         return 1
     fi
 
-    local template_file="${hikma_script_root}/bin/command_template.txt"
+    local line_num=0
+    while IFS= read -r line || [[ -n "$line" ]]; do
+        ((line_num++))
         
-    if [[ -f "${template_file}" ]]; then
-        local line_num=0
-        while IFS= read -r line || [[ -n "$line" ]]; do
-            ((line_num++))
-            
-            # Skip empty lines and comments
-            [[ -z "$line" || "$line" =~ ^[[:space:]]*# ]] && continue
-            
-            # Parse template line: pattern:handler_function:capture_var_names
-            local parts=("${(@s/:/)line}")
-            
-            if [[ ${#parts[@]} -lt 2 ]]; then
-                log_message "Invalid template format at line $line_num: $line" "error"
-                return ${hikma_code_fatal}
-            fi
-            
-            local pattern="${parts[1]}"
+        # Skip empty lines and comments
+        [[ -z "$line" || "$line" =~ ^[[:space:]]*# ]] && continue
+        
+        # Parse template line: pattern:handler_function:capture_var_names
+        local parts=("${(@s/:/)line}")
+        
+        if [[ ${#parts[@]} -lt 2 ]]; then
+            echo "Invalid template format at line $line_num: $line"
+            return 1
+        fi
+        
+        local pattern="${parts[1]}"
 
-            # Store template
-            command_template[$pattern]="${parts[1]}"
-            command_template["${pattern}__h__"]="${parts[2]}"
-        done < "${template_file}"
-        
-        log_message "Loaded command templates from $template_file" "INFO"
-    else
-        log_message "Command templates file not found: $template_file. Using default templates." "error"
-        return ${hikma_code_fatal}
+        # Store template
+        eval "${command_template}[\"\${pattern}\"]=\"\${parts[1]}\""
+        eval "${command_template}[\"\${pattern}__h__\"]=\"\${parts[2]}\""
+    done < "${template_file}"
+
+    if (( line_num <= 0 )); then
+        echo "Comman template is empty"
+        return 1
     fi
+    
+    if [[ "${hikma_debug}" == "1" ]]; then
+        echo "Loaded command templates from $template_file"
+    fi
+
+    return 0
 }
 
 
 # Process command based on matched pattern
-process_command() {
-    if (( ${#command_template[@]} > 0 )); then
-        log_message "Comman template not populated" "error"
-        return ${hikma_code_illegal_state}
-    fi
+hikma::bin::_process_command() {
+    declare -A command_template
+    hikma::bin::_load_command_templates command_template
+    # assert ${#command_template[@]} > 0
 
     local num_args=$#
     # Get all arguments except the last one
@@ -129,29 +129,39 @@ process_command() {
         fi
     done
     
-    log_message "Invalid command - ${cmd_line}. See help" "error"
-    return ${hikma_code_wrong_usage}
+    echo "Invalid command - ${cmd_line}. See help"
+    return 1
 }
 
-main() {
-    load_modules
-    
+hikma::bin::main() {
     if [[ $# -eq 0 ]]; then
-        log_message "Wrong command usage." "error"
-        show_help
-        return ${hikma_code_wrong_usage}
+        echo "Wrong command usage. Try hikma help"
+        return 1
     fi
-    
-    # Load command templates
-    load_command_templates
+
+    # Load core framework modules
+    hikma::bin::_load_modules_from_dir "./framework"
+
+    # Load feature modules
+    hikma::bin::_load_modules_from_dir "./feature"
     
     # Process the command
-    process_command "$@"
+    hikma::bin::_process_command "$@"
 
     # Exit with exit code of last command
     exit $?
 }
 
-# Execute the main function with all arguments
-main "$@"
+# Determine script source compatibility for both Bash and Zsh
+if [ -n "$ZSH_VERSION" ]; then
+  script_name="${(%):-%x}"
+elif [ -n "$BASH_VERSION" ]; then
+  script_name="${BASH_SOURCE[0]}"
+else
+  script_name="$0"
+fi
 
+# Run hikma::bin::main only if the script is executed directly (not sourced)
+if [[ "$script_name" == "$0" ]]; then
+  hikma::bin::main "$@"
+fi

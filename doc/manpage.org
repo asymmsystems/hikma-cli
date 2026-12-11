@@ -1,3 +1,10 @@
+# -*- mode: org -*-
+#
+# Copyright (c) 2025 Asymm (Pvt) Ltd ([asymm} systems)
+# SPDX-License-Identifier: MIT
+#
+# @author Fahim Farook <fahim@asymm.systems>
+
 #+TITLE: HIKMA(1) User Manual
 #+AUTHOR: Your Name/Project Maintainers
 #+DATE: $(shell date +%Y-%m-%d)
@@ -101,7 +108,7 @@ Key operations include initializing a workspace, managing "concerns" (like proje
 
   Key sections:
   - *`hikma.root`*: (Often informational, as `HIKMA_WORKSPACE` env var or current dir usually takes precedence for workspace detection).
-  - *`hikma.variables.<varname>=<function_name>`*: Maps template variables (e.g., `{{current_context}}`) to Zsh functions (defined in `lib/variable_resolvers.zsh`) that provide their dynamic values. Examples:
+  - *`hikma.variables.<varname>=<function_name>`*: Maps template variables (e.g., `{{current_context}}`) to Zsh functions (defined in `feature/variable_resolvers.zsh`) that provide their dynamic values. Examples:
     - `hikma.variables.current_context=get_current_context`
     - `hikma.variables.date=get_date`
   - *`hikma.categories=<cat1,cat2,...>`*: Defines the top-level directories in the workspace.
@@ -109,7 +116,7 @@ Key operations include initializing a workspace, managing "concerns" (like proje
     - `hikma.categories.archives`: Specifies the name of the archives category.
   - *`hikma.item_types=<type1,type2,...>`*: Lists all recognized item types.
   - *`hikma.item_types.dir.<item-type>=<path_template>`*: Defines the directory structure for storing items of a specific type. Can use variables like `{{current_context}}` or `{{current_dir}}`. Example: `hikma.item_types.dir.email={{current_context}}/emails`.
-  - *`hikma.item_types.filename.<item-type>=<function_name>`*: Specifies the Zsh function (from `lib/filename_generators.zsh`) responsible for generating the filename for this item type. Example: `hikma.item_types.filename.email=gen_email_name`.
+  - *`hikma.item_types.filename.<item-type>=<function_name>`*: Specifies the Zsh function (from `feature/filename_generators.zsh`) responsible for generating the filename for this item type. Example: `hikma.item_types.filename.email=gen_email_name`.
   - *`hikma.item_types.template.<item-type>=<path_to_template.org>`*: Path to the org-mode template file used when creating this item type. Can use variables like `{{default_template_dir}}`. Example: `hikma.item_types.template.email={{default_template_dir}}/email.org`.
   - *`hikma.formats.document`*: Default extension for document items (e.g., `org`).
   - *`hikma.formats.date_time`*, *`hikma.formats.date`*: `strftime` compatible format strings for dates and timestamps used in filenames and templates.
@@ -124,25 +131,25 @@ Key operations include initializing a workspace, managing "concerns" (like proje
   *`HIKMA_WORKSPACE`*
     If set, this path is considered the root of the hikma workspace, overriding automatic detection. The `hikma init` command attempts to set this in user's shell rc files (`.zshrc`, `.bashrc`).
   *`HIKMA_DEBUG`*
-    If set to a non-empty value (e.g., `1`), enables more verbose debug logging to standard output. (Controlled by `xtrace` or `hikma_debug` variable in `lib/error.zsh`).
+    If set to a non-empty value (e.g., `1`), enables more verbose debug logging to standard output. (Controlled by `xtrace` or `hikma_debug` variable in `feature/error.zsh`).
 
 * EXIT STATUS
-  `hikma-cli` uses specific exit codes defined in `lib/error.zsh`:
+  `hikma-cli` uses specific exit codes defined in `feature/error.zsh`:
   - *0*: Success.
-  - *`hikma_code_fatal` (default 128)*: Fatal error, script usually exits.
-  - *`hikma_code_illegal_state` (default 129)*: Script is in an unexpected state.
-  - *`hikma_code_wrong_usage` (default 130)*: Incorrect command-line arguments or usage.
-  - *`hikma_code_wrong_input` (default 131)*: Invalid input provided by the user.
+  - *`hikma_code__fatal` (default 128)*: Fatal error, script usually exits.
+  - *`hikma_code__illegal_state` (default 129)*: Script is in an unexpected state.
+  - *`hikma_code__wrong_usage` (default 130)*: Incorrect command-line arguments or usage.
+  - *`hikma_code__wrong_input` (default 131)*: Invalid input provided by the user.
   Other non-zero values may indicate errors from underlying commands or specific script logic.
 
 * FILES
   - *`${HIKMA_WORKSPACE}/.hikma_config`*: Main configuration file.
   - *`${HIKMA_WORKSPACE}/<category>/<concern>/`*: Directory structure for organized items.
-  - *`${hikma_script_root}/bin/hikma.zsh`*: Main executable script.
-  - *`${hikma_script_root}/bin/command_template.txt`*: Defines command patterns and handlers.
-  - *`${hikma_script_root}/lib/*.zsh`*: Library scripts.
-  - *`${hikma_script_root}/templates/`*: Default org-mode templates.
-  - *`${hikma_script_root}/doc/help.txt`*: Content for `hikma help`.
+  - *`${hikma_root}/bin/hikma.zsh`*: Main executable script.
+  - *`${hikma_root}/bin/command_template.txt`*: Defines command patterns and handlers.
+  - *`${hikma_root}/feature/*.zsh`*: Library scripts.
+  - *`${hikma_root}/templates/`*: Default org-mode templates.
+  - *`${hikma_root}/doc/help.txt`*: Content for `hikma help`.
 
 * EXAMPLES
   Initialize a workspace in the current directory:

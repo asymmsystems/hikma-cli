@@ -1,0 +1,322 @@
+.SH NAME
+hikma \- A Zsh Command\-Line Interface for structured knowledge and task
+management.
+.SH SYNOPSIS
+\f[B]hikma\f[R] [~command~_] [~sub~\-commands\-and\-arguments_\&...]
+.SH DESCRIPTION
+\f[B]hikma\f[R] is a tool for initializing and managing a structured
+workspace for your notes, projects, tasks, and other digital items.
+It leverages org\-mode for item content and provides a configurable
+system for item creation, organization, and templating.
+The system is designed to be modular and extensible through Zsh scripts
+and a central configuration file.
+.PP
+Key operations include initializing a workspace, managing
+\(dqconcerns\(dq (like projects or areas), and creating various types of
+items (notes, tasks, etc.)
+from predefined templates.
+.SH COMMANDS
+The primary commands available in \(gahikma\-cli\(ga are defined in
+\(gabin/command~template~.txt\(ga and processed by
+\(gabin/hikma.zsh\(ga.
+.PP
+\f[B]help\f[R] \f[B]hikma help\f[R] \f[B]hikma \-h\f[R] \f[B]hikma
+\(enhelp\f[R] Displays help information (typically from
+\(gadoc/help.txt\(ga).
+Handler: \(gahandle~help~\(ga
+.PP
+\f[B]init\f[R] \f[B]hikma init\f[R] Initializes a Hikma workspace in the
+current directory.
+This involves:
+.IP \(bu 2
+Creating predefined category directories (e.g., projects, areas,
+archives, resources) based on \(ga.hikma~config~\(ga.
+.IP \(bu 2
+Copying a default \(ga.hikma~config~\(ga file to the workspace root.
+.IP \(bu 2
+Initializing a Git repository in the workspace.
+.IP \(bu 2
+Optionally attempting to set the \(gaHIKMA~WORKSPACE~\(ga environment
+variable in user\(aqs shell configuration files (\(ga.bashrc\(ga,
+\(ga.zshrc\(ga).
+.PP
+Handler: \(gahandle~init~\(ga
+.PP
+\f[B]concern create\f[R] \f[I]category\f[R] \f[I]name\f[R] \f[B]hikma
+concern create projects my\-new\-project\f[R] Creates a new concern
+(e.g., a project, an area) with the given \f[I]name\f[R] within the
+specified \f[I]category\f[R].
+.IP \(bu 2
+Validates the category and concern name.
+.IP \(bu 2
+Creates a directory for the concern (e.g.,
+\(gaprojects/my\-new\-project\(ga).
+.IP \(bu 2
+Initializes the concern\(aqs structure by copying files from a
+corresponding template directory (e.g.,
+\(gatemplates/concern~project~/\(ga).
+.IP \(bu 2
+Replaces placeholders like \(ga{{\f[I]\f[R]category\f[I]\f[R]}}\(ga,
+\(ga{{\f[I]\f[R]concern\f[I]\f[R]}}\(ga in the copied template files.
+.IP \(bu 2
+Commits the creation to the Git repository.
+.PP
+Handler: \(gahandle~concerncreate~\(ga
+.PP
+\f[B]concern delete\f[R] \f[I]category\f[R] \f[I]name\f[R] \f[B]hikma
+concern delete projects my\-old\-project\f[R] Deletes the specified
+concern from the given category after confirmation.
+.IP \(bu 2
+Removes the concern\(aqs directory.
+.IP \(bu 2
+Commits the deletion to Git using \(gagit rm \-rf\(ga.
+.PP
+Handler: \(gahandle~concerndelete~\(ga
+.PP
+\f[B]concern archive\f[R] \f[I]category\f[R] \f[I]name\f[R] \f[B]hikma
+concern archive projects completed\-project\f[R] Moves a concern from
+its current \f[I]category\f[R] to the \(aqarchives\(aq category (as
+defined in \(ga.hikma~config~\(ga).
+This is a special case of \(gaconcern mv\(ga.
+Handler: \(gahandle~concernarchive~\(ga (which typically calls
+\(gahandle~concernmv~\(ga)
+.PP
+\f[B]concern mv\f[R] \f[I]source~category~\f[R] \f[I]name\f[R]
+\f[I]destination~category~\f[R] \f[B]hikma concern mv areas
+my\-active\-area projects\f[R] Moves a concern with the given
+\f[I]name\f[R] from the \f[I]source~category~\f[R] to the
+\f[I]destination~category~\f[R].
+.IP \(bu 2
+Validates categories and concern existence.
+.IP \(bu 2
+Moves the directory.
+.IP \(bu 2
+Updates Git history for the move.
+.PP
+Handler: \(gahandle~concernmv~\(ga
+.PP
+\f[B]submodule create\f[R] \f[I]repo~url~\f[R] (and potentially
+\f[I]name\f[R]) \f[B]hikma submodule create \c
+.UR https://github.com/user/repo.git
+.UE \c
+\f[R] (Handler \(gahandle~submodulecreate~\(ga is referenced in
+\(gacommand~template~.txt\(ga.
+Functionality depends on its implementation, typically \(gagit submodule
+add\(ga).
+.PP
+\f[B]submodule delete\f[R] \f[I]name\f[R] \f[B]hikma submodule delete
+my\-submodule\f[R] (Handler \(gahandle~submoduledelete~\(ga is
+referenced.
+Functionality depends on its implementation, typically \(gagit submodule
+deinit\(ga and \(gagit rm\(ga).
+.PP
+\f[B]item path\f[R] \f[I]item\-type\f[R] \f[B]hikma item path task\f[R]
+Prints the fully resolved, intended file path for a new item of the
+specified \f[I]item\-type\f[R] (e.g., task, email, journal).
+The path is determined by configuration in \(ga.hikma~config~\(ga (e.g.,
+\(gahikma.item~types~.dir.<item\-type>\(ga) and the filename generated
+by the corresponding function (e.g.,
+\(gahikma.item~types~.filename.<item\-type>\(ga).
+Options for the item (like a title for slug generation) might be passed
+if the command regex and handler support it.
+Handler: \(gahandle~itempath~\(ga
+.PP
+\f[B]item content\f[R] \f[I]item\-type\f[R]
+[~template~\-variables_\&...]
+\f[B]hikma item content note \(entitle \(dqMy New Note\(dq \(enauthor
+\(dqMe\(dq\f[R] Prints the processed content of the template for the
+specified \f[I]item\-type\f[R].
+.IP \(bu 2
+Retrieves the template file path from \(ga.hikma~config~\(ga
+(\(gahikma.item~types~.template.<item\-type>\(ga).
+.IP \(bu 2
+Substitutes variables within the template content.
+Variables can be predefined (like \(ga{{current~category~}}\(ga,
+resolved by functions in \(gavariable~resolvers~.zsh\(ga) or passed as
+command\-line options (e.g., \(ga\(entitle \(dqvalue\(dq\(ga).
+.PP
+Handler: \(gahandle~itemcontent~\(ga
+.PP
+\f[B]item create\f[R] \f[I]item\-type\f[R] [~template~\-variables_\&...]
+\f[B]hikma item create email \(ensubject \(dqMeeting Followup\(dq \(ento
+\(dqteam\(atexample.com\(dq\f[R] Creates a new item file of the
+specified \f[I]item\-type\f[R].
+.IP \(bu 2
+Determines the file path using logic similar to \(gaitem path\(ga.
+.IP \(bu 2
+Gets the processed template content using logic similar to \(gaitem
+content\(ga.
+.IP \(bu 2
+Creates parent directories if they don\(aqt exist.
+.IP \(bu 2
+Writes the content to the new file.
+.IP \(bu 2
+Audits the creation.
+.PP
+Handler: \(gahandle~itemcreate~\(ga
+.SH CONFIGURATION FILE (\(ga.hikma~config~\(ga)
+The behavior of \(gahikma\-cli\(ga is heavily influenced by the
+\(ga.hikma~config~\(ga file located in the root of the initialized
+workspace.
+This is a properties file (key=value).
+.PP
+Key sections:
+.IP \(bu 2
+\f[B]\(gahikma.root\(ga\f[R]: (Often informational, as
+\(gaHIKMA~WORKSPACE~\(ga env var or current dir usually takes precedence
+for workspace detection).
+.IP \(bu 2
+\f[B]\(gahikma.variables.<varname>=<function~name~>\(ga\f[R]: Maps
+template variables (e.g., \(ga{{current~context~}}\(ga) to Zsh functions
+(defined in \(gafeature/variable~resolvers~.zsh\(ga) that provide their
+dynamic values.
+Examples:
+.RS 2
+.IP \(bu 2
+\(gahikma.variables.current~context~=get~currentcontext~\(ga
+.IP \(bu 2
+\(gahikma.variables.date=get~date~\(ga
+.RE
+.IP \(bu 2
+\f[B]\(gahikma.categories=<cat1,cat2,\&...>\(ga\f[R]: Defines the
+top\-level directories in the workspace.
+.RS 2
+.IP \(bu 2
+\(gahikma.categories.fallback\(ga: Default category if context cannot be
+determined.
+.IP \(bu 2
+\(gahikma.categories.archives\(ga: Specifies the name of the archives
+category.
+.RE
+.IP \(bu 2
+\f[B]\(gahikma.item~types~=<type1,type2,\&...>\(ga\f[R]: Lists all
+recognized item types.
+.IP \(bu 2
+\f[B]\(gahikma.item~types~.dir.<item\-type>=<path~template~>\(ga\f[R]:
+Defines the directory structure for storing items of a specific type.
+Can use variables like \(ga{{current~context~}}\(ga or
+\(ga{{current~dir~}}\(ga.
+Example:
+\(gahikma.item~types~.dir.email={{current~context~}}/emails\(ga.
+.IP \(bu 2
+\f[B]\(gahikma.item~types~.filename.<item\-type>=<function~name~>\(ga\f[R]:
+Specifies the Zsh function (from \(gafeature/filename~generators~.zsh\(ga)
+responsible for generating the filename for this item type.
+Example: \(gahikma.item~types~.filename.email=gen~emailname~\(ga.
+.IP \(bu 2
+\f[B]\(gahikma.item~types~.template.<item\-type>=<path~totemplate~.org>\(ga\f[R]:
+Path to the org\-mode template file used when creating this item type.
+Can use variables like \(ga{{default~templatedir~}}\(ga.
+Example:
+\(gahikma.item~types~.template.email={{default~templatedir~}}/email.org\(ga.
+.IP \(bu 2
+\f[B]\(gahikma.formats.document\(ga\f[R]: Default extension for document
+items (e.g., \(gaorg\(ga).
+.IP \(bu 2
+\f[B]\(gahikma.formats.date~time~\(ga\f[R],
+\f[B]\(gahikma.formats.date\(ga\f[R]: \(gastrftime\(ga compatible format
+strings for dates and timestamps used in filenames and templates.
+.IP \(bu 2
+\f[B]\(gahikma.commit~msg~.*\(ga\f[R]: Templates for Git commit messages
+for various actions.
+.SH TEMPLATES
+\(gahikma\-cli\(ga uses org\-mode templates for creating new items and
+for structuring new concerns.
+.IP \(bu 2
+\f[B]Item Templates\f[R]: Located in the directory specified by
+\(ga{{default~templatedir~}}\(ga (usually \(gatemplates/\(ga in the
+project structure).
+Examples: \(gaemail.org\(ga, \(gatask.org\(ga, \(gameeting.org\(ga.
+These templates can contain placeholders like \(ga{{variable~name~}}\(ga
+or org\-capture style placeholders like \(ga%^Title^\(ga.
+.IP \(bu 2
+\f[B]Concern Templates\f[R]: Located in
+\(gatemplates/concern_<category~type~>/\(ga.
+For example, \(gatemplates/concern~project~/\(ga contains the default
+structure for new project concerns.
+These templates can also use placeholders like
+\(ga{{\f[I]\f[R]concern\f[I]\f[R]}}\(ga.
+.SH ENVIRONMENT VARIABLES
+\f[B]\(gaHIKMA~WORKSPACE~\(ga\f[R] If set, this path is considered the
+root of the hikma workspace, overriding automatic detection.
+The \(gahikma init\(ga command attempts to set this in user\(aqs shell
+rc files (\(ga.zshrc\(ga, \(ga.bashrc\(ga).
+\f[B]\(gaHIKMA~DEBUG~\(ga\f[R] If set to a non\-empty value (e.g.,
+\(ga1\(ga), enables more verbose debug logging to standard output.
+(Controlled by \(gaxtrace\(ga or \(gahikma~debug~\(ga variable in
+\(gafeature/error.zsh\(ga).
+.SH EXIT STATUS
+\(gahikma\-cli\(ga uses specific exit codes defined in
+\(gafeature/error.zsh\(ga:
+.IP \(bu 2
+\f[B]0\f[R]: Success.
+.IP \(bu 2
+\f[B]\(gahikma~codefatal~\(ga (default 128)\f[R]: Fatal error, script
+usually exits.
+.IP \(bu 2
+\f[B]\(gahikma~codeillegalstate~\(ga (default 129)\f[R]: Script is in an
+unexpected state.
+.IP \(bu 2
+\f[B]\(gahikma~codewrongusage~\(ga (default 130)\f[R]: Incorrect
+command\-line arguments or usage.
+.IP \(bu 2
+\f[B]\(gahikma~codewronginput~\(ga (default 131)\f[R]: Invalid input
+provided by the user.
+.PP
+Other non\-zero values may indicate errors from underlying commands or
+specific script logic.
+.SH FILES
+.IP \(bu 2
+\f[B]\(ga${HIKMA~WORKSPACE~}/.hikma~config~\(ga\f[R]: Main configuration
+file.
+.IP \(bu 2
+\f[B]\(ga${HIKMA~WORKSPACE~}/<category>/<concern>/\(ga\f[R]: Directory
+structure for organized items.
+.IP \(bu 2
+\f[B]\(ga${hikma~root~}/bin/hikma.zsh\(ga\f[R]: Main executable script.
+.IP \(bu 2
+\f[B]\(ga${hikma~root~}/bin/command~template~.txt\(ga\f[R]: Defines
+command patterns and handlers.
+.IP \(bu 2
+\f[B]\(ga${hikma~root~}/feature/\f[R].zsh\(ga*: Library scripts.
+.IP \(bu 2
+\f[B]\(ga${hikma~root~}/templates/\(ga\f[R]: Default org\-mode
+templates.
+.IP \(bu 2
+\f[B]\(ga${hikma~root~}/doc/help.txt\(ga\f[R]: Content for \(gahikma
+help\(ga.
+.SH EXAMPLES
+Initialize a workspace in the current directory:
+.IP
+.EX
+hikma init
+.EE
+.PP
+Create a new project \(dqalpha\(dq and a task within it:
+.IP
+.EX
+hikma concern create projects alpha
+cd projects/alpha
+hikma item create task \-\-title \(dqSetup initial requirements\(dq
+.EE
+.PP
+Create a journal entry (assuming \(aqjournal\(aq item type is configured
+to be in \(aqareas/journal\(aq):
+.IP
+.EX
+hikma item create journal
+.EE
+.SH BUGS
+Please report any bugs to [Your Project\(aqs Issue Tracker URL or Email
+Address].
+.SH AUTHOR
+Written by [Your Name or Organization].
+.SH COPYRIGHT
+Copyright (C) $(shell date +%Y) [Your Name or Organization].
+License: [Specify Your License, e.g., MIT, GPLv3+] This is free
+software: you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+.SH SEE ALSO
+*org\-mode*(7), *zsh*(1), *git*(1) (The \(gaitem\-design.org\(ga
+document in the source \(gadoc/\(ga directory provides insights into the
+CLI design principles.)
